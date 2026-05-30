@@ -147,6 +147,17 @@ const lastEntryDate = latestRecord
         >
           🎤 दीनी मालुमात प्रतियोगिता (Syllabus Book Part-1) Download
         </div>
+        <div
+          className="card"
+          onClick={() =>
+            window.open(
+              "https://drive.google.com/uc?id=12sf5r4cz4mCCJ99KRZ9O7Avj9dweZlBJ&export=download",
+              "_blank"
+            )
+          }
+        >
+          🎤 दीनी मालुमात प्रतियोगिता (Syllabus Book Part-2) Download
+        </div>
         </div>
 
         <p className="note">

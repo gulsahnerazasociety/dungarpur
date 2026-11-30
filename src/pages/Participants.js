@@ -21,7 +21,7 @@ export default function Participants() {
 
   // ================= FETCH DATA WITH CACHE =================
   useEffect(() => {
-    const CACHE_KEY = "participantsData";
+    const CACHE_KEY = "participantsData_v2";
     const CACHE_DURATION = 1 * 60 * 60 * 1000; // 1 घंटा
 
     // Cached data को check करो
@@ -69,7 +69,19 @@ export default function Participants() {
     return "XXXXXX" + str.slice(-4);
   };
 
-   // ================= FILTER (useMemo) =================
+  // Group text ko normalize karta hai, taaki hyphen/dash ya extra spaces
+  // ki wajah se Group A / Group B ka match fail na ho.
+  const normalizeGroup = (value) =>
+    String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[\u2010-\u2015\u2212-]/g, "-")
+      .replace(/\s+/g, " ");
+
+  const GROUP_A = "Group A (8-14 Years)";
+  const GROUP_B = "Group B (14 Years Above)";
+
+  // ================= FILTER (useMemo) =================
 const filtered = useMemo(() => {
   return data.filter((item) => {
 
@@ -80,7 +92,8 @@ const filtered = useMemo(() => {
       String(item.aadhaar || "").includes(search);
 
     const groupMatch =
-      filterGroup === "" || item.ageGroup === filterGroup;
+      filterGroup === "" ||
+      normalizeGroup(item.ageGroup) === normalizeGroup(filterGroup);
 
     const statusMatch =
       filterStatus === "" || item.status === filterStatus;
@@ -115,9 +128,11 @@ const dynamicCounts = useMemo(() => {
     counts.gender[item.gender] =
       (counts.gender[item.gender] || 0) + 1;
 
-    // 👉 group count
-    counts.group[item.ageGroup] =
-      (counts.group[item.ageGroup] || 0) + 1;
+    // 👉 group count (normalized key: dash/space variations handled)
+    const groupKey = normalizeGroup(item.ageGroup);
+    if (groupKey) {
+      counts.group[groupKey] = (counts.group[groupKey] || 0) + 1;
+    }
 
     // 👉 status count
     counts.status[item.status] =
@@ -265,14 +280,22 @@ pdf.setFont("NotoSansDevanagari-Regular",
             onChange={(e) => setSearch(e.target.value)}
           />
 
-          {/* FILTERS */}
-          <select className="search" onChange={(e) => setFilterGroup(e.target.value)}>
+         
+{/* AGE GROUP FILTER */}
+          <select
+            className="search"
+            value={filterGroup}
+            onChange={(e) => setFilterGroup(e.target.value)}
+          >
             <option value="">All Groups ({filtered.length})</option>
-            <option value="Group A (8–12 वर्ष)">Group A ({dynamicCounts.group["Group A (8–12 वर्ष)"] || 0})</option>
-            <option value="Group B (13–17 वर्ष)">Group B ({dynamicCounts.group["Group B (13–17 वर्ष)"] || 0})</option>
-            <option value="Group C (18–22 वर्ष)">Group C ({dynamicCounts.group["Group C (18–22 वर्ष)"] || 0})</option>
-            <option value="Group D (23–70 वर्ष)">Group D ({dynamicCounts.group["Group D (23–70 वर्ष)"] || 0})</option>
+            <option value={GROUP_A}>
+              Group A (8–14 Years) ({dynamicCounts.group[normalizeGroup(GROUP_A)] || 0})
+            </option>
+            <option value={GROUP_B}>
+              Group B (14 Years Above) ({dynamicCounts.group[normalizeGroup(GROUP_B)] || 0})
+            </option>
           </select>
+
 
           <select className="search" onChange={(e) => setFilterGender(e.target.value)}>
             <option value="">All Gender ({filtered.length})</option>

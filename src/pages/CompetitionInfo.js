@@ -1,3 +1,4 @@
+
 export default function CompetitionInfo() {
   return (
     <div className="competition-container">
@@ -15,10 +16,8 @@ export default function CompetitionInfo() {
       <section className="card">
         <h2>📚 आयु वर्ग (Age Group)</h2>
         <div className="grid">
-          <span>Part A : 🟢 08 – 12 वर्ष</span>
-          <span>Part B : 🟢 13 – 17 वर्ष</span>
-          <span>Part C : 🟢 18 – 22 वर्ष</span>
-          <span>Part D : 🟠 23 वर्ष से ज्‍यादा</span>
+          <span>Group A : 🟢 08 – 14 वर्ष (14 वर्ष पूरे होने तक)</span>
+          <span>Group B : 🟠 14 वर्ष से अधिक (14 वर्ष 1 दिन से आगे)</span>
         </div>
       </section>
 
@@ -26,8 +25,8 @@ export default function CompetitionInfo() {
       <section className="card">
         <h2>💰 रजिस्ट्रेशन फीस</h2>
         <div className="grid">
-          <span>08 – 22 वर्ष: <b>₹350</b></span>
-          <span>23 वर्ष से ज्‍यादा: <b>₹500</b></span>
+          <span>Group A (08 – 14 वर्ष): <b>₹350</b></span>
+          <span>Group B (14 वर्ष से अधिक): <b>₹500</b></span>
         </div>
       </section>
 
@@ -48,7 +47,8 @@ export default function CompetitionInfo() {
       {/* PRIZES */}
       <section className="card prize">
         <h2>🏆 पुरस्कार</h2>
-        <h4>🔹 Part A (7 – 22 साल)</h4>
+
+        <h4>🔹 Group A (08 – 14 वर्ष)</h4>
         <ul>
           <li>🥇 Umrah – 3 Members (बच्चे के साथ वाल्देन)</li>
           <li>🥈 Laptop</li>
@@ -58,29 +58,38 @@ export default function CompetitionInfo() {
           <li>💰 6th–10th: ₹1,100</li>
         </ul>
 
-        <h4>🔹 Part B (22 साल + 1 महीना)</h4>
+        <h4>🔹 Group B (14 वर्ष से अधिक)</h4>
         <ul>
           <li>🥇 Umrah – 2 Members (1 के साथ 1 Free)</li>
         </ul>
       </section>
 
-      {/* DATES */}
-      <section className="card date-card">
-        <h2>📅 प्रतियोगिता अवधि</h2>
-        <p>🗓 Sunday 28 December 2025 से 31 March 2027 तक</p>
+      
+{/* DATES */}
+<section className="card date-card">
+  <h2>📅 प्रतियोगिता एवं परीक्षा की तिथि</h2>
 
-        <div className="admit-date">
-          🎫 <b>Exam and Admit Card जारी होने की तिथि आपको इस वेबसाईट पर जारी कर दी जाएगी</b><br/>
-          {/* <span>16 January 2026</span> */}
-        </div>
-      </section>
+  <p>🗓 प्रतियोगिता अवधि: 28 दिसंबर 2025 से 20 दिसंबर 2026 तक</p>
+
+  <div className="admit-date">
+    🎫 <b>Admit Card जारी होने की तिथि:</b>
+    <br />
+    <span>25 दिसंबर 2026</span>
+    <br /><br />
+
+    📝 <b>परीक्षा की तिथि:</b>
+    <br />
+    <span>10 जनवरी 2027 (रविवार)</span>
+  </div>
+</section>
+
 
       {/* RULES */}
       <section className="card">
         <h2>📌 महत्वपूर्ण नियम</h2>
         <ul>
           <li>Registration Fee Refund नहीं होगी</li>
-          <li>Age Group अनुसार अलग-अलग Exam होगा</li>
+          <li>Group A और Group B के अनुसार अलग-अलग Exam होगा</li>
           <li>बराबर अंक आने पर 20 Marks का Extra Test (20 मिनट)</li>
           <li>Extra Test से Final 1st Position तय होगी</li>
         </ul>

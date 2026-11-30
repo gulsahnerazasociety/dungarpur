@@ -1,7 +1,8 @@
+
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
-// ✅ PHOTO VALIDATION HELPER
+// PHOTO VALIDATION HELPER
 const hasValidPhoto = (photo) => {
   return (
     photo &&
@@ -12,7 +13,6 @@ const hasValidPhoto = (photo) => {
   );
 };
 
-
 export default function AdmitCard() {
   const [formNo, setFormNo] = useState("");
   const [aadhaar, setAadhaar] = useState("");
@@ -20,30 +20,31 @@ export default function AdmitCard() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
- // https://script.google.com/macros/s/AKfycbwu5IRrz-Z4PZopQZRG6IlNikKGX9aWCnlMUdt5evyi23glJ5jxT_KLPh40tcQEZPSD/exec  this api is without cache api
-
-  
   const scriptURL =
     "https://script.google.com/macros/s/AKfycbwOsXsAveNj588Mh9poVZJNwAYAIehvkeyt0WEo_Kx3CuiL8YhzKaJJOO8xs0Lb2fo/exec";
 
-  // 🔒 Admit Card Open Date (LOCK)
-  const ADMIT_OPEN_DATE = new Date("2026-08-10");
+  // Admit Card Open Date: 25 December 2026
+  // Local date comparison (India/browser local time)
+  const ADMIT_OPEN_DATE = new Date(2026, 11, 25, 0, 0, 0);
 
-  // 🔲 QR Value (safe – no aadhaar)
+  // Exam Date
+  const EXAM_DATE = "10 जनवरी 2027 (रविवार)";
+
+  // QR Value (No Aadhaar)
   const getQRValue = (data) =>
-    `https://gulshanerazasociety.aetmyweb.com/verify?formNo=${data.formNo}`;
+    `https://gulshanerazasociety.aetmyweb.com/verify?formNo=${encodeURIComponent(data.formNo)}`;
 
   const getAdmit = async () => {
-    // 🔐 Basic Validation
-    if (!formNo || aadhaar.length !== 12) {
+    if (!formNo.trim() || aadhaar.length !== 12) {
       setMessage("❌ Form No और 12 अंकों का Aadhaar जरूरी है");
       return;
     }
 
-    // ⏳ Date Lock Check
+    // Admit Card Date Lock
     const today = new Date();
+
     if (today < ADMIT_OPEN_DATE) {
-      setMessage("⏳ Admit Card अभी जारी नहीं हुआ है");
+      setMessage("⏳ Admit Card 25 दिसंबर 2026 को जारी होगा");
       return;
     }
 
@@ -53,7 +54,7 @@ export default function AdmitCard() {
 
     try {
       const res = await fetch(
-        `${scriptURL}?action=getAdmit&formNo=${formNo}&aadhaar=${aadhaar}`
+        `${scriptURL}?action=getAdmit&formNo=${encodeURIComponent(formNo.trim())}&aadhaar=${encodeURIComponent(aadhaar)}`
       );
 
       const result = await res.json();
@@ -63,10 +64,7 @@ export default function AdmitCard() {
         return;
       }
 
-      // ✅ Backend already verified:
-      // - FormNo
-      // - Aadhaar
-      // - Payment
+      // Backend verifies FormNo, Aadhaar and Payment
       setData(result);
 
     } catch (err) {
@@ -80,7 +78,18 @@ export default function AdmitCard() {
   return (
     <div className="admit-box">
       <h1>Admit Card Download</h1>
-      <p>Form Number और Aadhaar डालकर Admit Card प्राप्त करें</p>
+
+      <p>
+        Form Number और Aadhaar डालकर Admit Card प्राप्त करें
+      </p>
+
+      <p>
+        🎫 Admit Card जारी होने की तिथि: <b>25 दिसंबर 2026</b>
+      </p>
+
+      <p>
+        📝 परीक्षा की तिथि: <b>{EXAM_DATE}</b>
+      </p>
 
       <input
         placeholder="Enter Form Number (ex: GRF-0011)"
@@ -92,7 +101,10 @@ export default function AdmitCard() {
         placeholder="Enter Aadhaar Number"
         value={aadhaar}
         maxLength={12}
-        onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, ""))}
+        inputMode="numeric"
+        onChange={(e) =>
+          setAadhaar(e.target.value.replace(/\D/g, ""))
+        }
       />
 
       <button onClick={getAdmit} disabled={loading}>
@@ -101,7 +113,6 @@ export default function AdmitCard() {
 
       {message && <p className="error">{message}</p>}
 
-      {/* 🔄 Loading Indicator */}
       {loading && (
         <div className="loader">
           ⏳ Admit Card लोड हो रहा है...
@@ -110,9 +121,14 @@ export default function AdmitCard() {
 
       {data && (
         <div className="admit-wrapper" id="printArea">
+
           {/* HEADER */}
           <div className="admit-header">
-            <img src="/logo.webp" className="logos" alt="Logo" />
+            <img
+              src="/logo.webp"
+              className="logos"
+              alt="Logo"
+            />
 
             <div className="title">
               <h1>गुलशन-ए-रज़ा सोसाइटी, डूंगरपुर</h1>
@@ -121,7 +137,10 @@ export default function AdmitCard() {
             </div>
 
             <div className="qr-box">
-              <QRCodeSVG value={getQRValue(data)} size={90} />
+              <QRCodeSVG
+                value={getQRValue(data)}
+                size={90}
+              />
               <p className="qr-text">Scan for Verification</p>
             </div>
           </div>
@@ -131,6 +150,13 @@ export default function AdmitCard() {
             <div><b>Form No:</b> {data.formNo}</div>
             <div><b>Roll No:</b> {data.rollno}</div>
             <div><b>Group:</b> {data.ageGroup}</div>
+          </div>
+
+          {/* EXAM DATE */}
+          <div className="info-bar">
+            <div>
+              <b>Exam Date:</b> {EXAM_DATE}
+            </div>
           </div>
 
           {/* BODY */}
@@ -145,15 +171,23 @@ export default function AdmitCard() {
               <p className="paid">Status: PAID ✔</p>
             </div>
 
-           <div className="right">
+            <div className="right">
               {hasValidPhoto(data.photo) && (
                 <img
                   src={data.photo}
                   className="photo"
                   alt={data.name}
                   onError={(e) => {
-                    e.target.style.display = "none";
-                    e.target.nextSibling.style.display = "flex";
+                    e.currentTarget.style.display = "none";
+
+                    const placeholder =
+                      e.currentTarget.parentElement.querySelector(
+                        ".photo-placeholder"
+                      );
+
+                    if (placeholder) {
+                      placeholder.style.display = "flex";
+                    }
                   }}
                 />
               )}
@@ -162,10 +196,12 @@ export default function AdmitCard() {
               <div
                 className="photo-placeholder"
                 style={{
-                  display: hasValidPhoto(data.photo) ? "none" : "flex"
+                  display: hasValidPhoto(data.photo)
+                    ? "none"
+                    : "flex"
                 }}
               >
-                AFFIXED  
+                AFFIXED
                 <br />
                 YOUR
                 <br />
@@ -181,11 +217,16 @@ export default function AdmitCard() {
           {/* FOOTER */}
           <div className="admit-footer">
             <p>📌 Admit Card परीक्षा केंद्र पर लाना अनिवार्य है</p>
+            <p>📅 परीक्षा दिनांक: {EXAM_DATE}</p>
           </div>
 
-          <button onClick={() => window.print()} className="print-btn">
+          <button
+            onClick={() => window.print()}
+            className="print-btn"
+          >
             Print / Download PDF
           </button>
+
         </div>
       )}
     </div>

@@ -1,17 +1,18 @@
+
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 export default function Register() {
   const navigate = useNavigate();
 
-  // ⛔ Registration deadline
-  const REGISTRATION_END_DATE = new Date("2027-03-31T23:59:59");
+  // Registration deadline
+  const REGISTRATION_END_DATE = new Date("2026-12-20T23:59:59");
   const isRegistrationClosed = new Date() > REGISTRATION_END_DATE;
 
   const [formData, setFormData] = useState({
     name: "",
     father: "",
-    gender: "",        // ✅ ADDED
+    gender: "",
     aadhaar: "",
     dob: "",
     age: "",
@@ -43,50 +44,11 @@ export default function Register() {
   };
 
   // ---------------------------
-  // Age Calculation
+  // Age Calculation & Group
   // ---------------------------
   const calculateAgeAndGroup = (dob) => {
-    const birthDate = new Date(dob);
-    const today = new Date();
-
-    let years = today.getFullYear() - birthDate.getFullYear();
-    let months = today.getMonth() - birthDate.getMonth();
-    let days = today.getDate() - birthDate.getDate();
-
-    if (days < 0) {
-      months--;
-      const prevMonthDays = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        0
-      ).getDate();
-      days += prevMonthDays;
-    }
-
-    if (months < 0) {
-      years--;
-      months += 12;
-    }
-
-    const runningAge = years + 1;
-
-    let group = "";
-    let fees = "";
-
-    if (runningAge >= 8 && runningAge <= 12) {
-      group = "Group A (8–12 वर्ष)";
-      fees = 350;
-    } else if (runningAge >= 13 && runningAge <= 17) {
-      group = "Group B (13–17 वर्ष)";
-      fees = 350;
-    } else if (runningAge >= 18 && runningAge <= 22) {
-      group = "Group C (18–22 वर्ष)";
-      fees = 350;
-    } else if (runningAge >= 23) {
-      group = "Group D (23 वर्ष से ज्‍यादा)";
-      fees = 500;
-    } else {
-      setAgeError("❌ Not Participating in this Competition");
+    if (!dob) {
+      setAgeError("");
       setFormData((prev) => ({
         ...prev,
         age: "",
@@ -96,10 +58,82 @@ export default function Register() {
       return;
     }
 
+    // Parse DOB as local date
+    const birthDate = new Date(`${dob}T00:00:00`);
+    const today = new Date();
+
+    // Remove current time for accurate date calculation
+    today.setHours(0, 0, 0, 0);
+
+    if (isNaN(birthDate.getTime()) || birthDate > today) {
+      setAgeError("❌ कृपया सही जन्म तिथि दर्ज करें");
+      setFormData((prev) => ({
+        ...prev,
+        age: "",
+        ageGroup: "",
+        fees: ""
+      }));
+      return;
+    }
+
+    let years = today.getFullYear() - birthDate.getFullYear();
+    let months = today.getMonth() - birthDate.getMonth();
+    let days = today.getDate() - birthDate.getDate();
+
+    if (days < 0) {
+      months--;
+
+      const prevMonthDays = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        0
+      ).getDate();
+
+      days += prevMonthDays;
+    }
+
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    let group = "";
+    let fees = "";
+
+    // Minimum age: 8 years
+    if (years < 8) {
+      setAgeError(
+        "❌ इस प्रतियोगिता के लिए न्यूनतम आयु 8 वर्ष है"
+      );
+
+      setFormData((prev) => ({
+        ...prev,
+        age: `${years} years ${months} months ${days} days`,
+        ageGroup: "",
+        fees: ""
+      }));
+
+      return;
+    }
+
+    // Group A: 8 years to exactly 14 years
+    if (
+      years < 14 ||
+      (years === 14 && months === 0 && days === 0)
+    ) {
+      group = "Group A (8–14 Years)";
+      fees = 350;
+    } else {
+      // Group B: 14 years and 1 day onwards
+      group = "Group B (14 Years Above)";
+      fees = 500;
+    }
+
     setAgeError("");
+
     setFormData((prev) => ({
       ...prev,
-      age: `${years} वर्ष ${months} महीने ${days} दिन`,
+      age: `${years} years ${months} months ${days} days`,
       ageGroup: group,
       fees: fees
     }));
@@ -110,18 +144,19 @@ export default function Register() {
   // ---------------------------
   const handleSubmit = async (e) => {
     e.preventDefault();
-      // ✅ Gender validation
-      if (!formData.gender) {
-        alert("कृपया अपना लिंग (Gender) चुनें ❗");
-        return;
-      }
 
-      if (!["Male", "Female"].includes(formData.gender)) {
-        alert("अमान्य Gender चयन ❌");
-        return;
-      }
+    // Gender validation
+    if (!formData.gender) {
+      alert("कृपया अपना लिंग (Gender) चुनें ❗");
+      return;
+    }
 
-    // ⛔ Deadline block
+    if (!["Male", "Female"].includes(formData.gender)) {
+      alert("अमान्य Gender चयन ❌");
+      return;
+    }
+
+    // Deadline block
     if (isRegistrationClosed) {
       alert("❌ पंजीकरण की समय सीमा समाप्त हो गई है");
       return;
@@ -134,7 +169,14 @@ export default function Register() {
       return;
     }
 
+    if (!formData.ageGroup || !formData.fees) {
+      alert("कृपया सही जन्म तिथि दर्ज करें ❗");
+      return;
+    }
+
+    // Aadhaar validation
     const aadhaar = formData.aadhaar.trim();
+
     if (!/^[0-9]{12}$/.test(aadhaar)) {
       alert("आधार नंबर 12 अंकों का होना चाहिए ❗");
       return;
@@ -154,7 +196,10 @@ export default function Register() {
       const result = await response.json();
 
       if (result.success) {
-        alert("पंजीकरण सफल 🎉 आपका फॉर्म नंबर है: " + result.formNo);
+        alert(
+          "पंजीकरण सफल 🎉 आपका फॉर्म नंबर है: " +
+          result.formNo
+        );
 
         navigate("/payment", {
           state: {
@@ -193,70 +238,116 @@ export default function Register() {
             textAlign: "center"
           }}
         >
-          ⛔ पंजीकरण की समय सीमा 31 मार्च 2025 को समाप्त हो चुकी है
+          ⛔ पंजीकरण की समय सीमा 31 मार्च 2027 को समाप्त हो चुकी है
         </div>
       )}
 
       <form onSubmit={handleSubmit}>
         <label>विद्यार्थी का नाम</label>
-        <input name="name" required onChange={handleChange} />
+        <input
+          name="name"
+          required
+          onChange={handleChange}
+        />
 
         <label>पिता / सरपरस्‍त का नाम</label>
-        <input name="father" required onChange={handleChange} />
+        <input
+          name="father"
+          required
+          onChange={handleChange}
+        />
 
         <label>लिंग (Gender)</label>
-          <select name="gender" required onChange={handleChange}>
-            <option value="">चुनें</option>
-            <option value="Male">पुरुष (Male)</option>
-            <option value="Female">महिला (Female)</option>
-          </select>
-
+        <select
+          name="gender"
+          required
+          onChange={handleChange}
+        >
+          <option value="">चुनें</option>
+          <option value="Male">पुरुष (Male)</option>
+          <option value="Female">महिला (Female)</option>
+        </select>
 
         <label>आधार कार्ड नंबर</label>
         <input
           name="aadhaar"
           maxLength="12"
           pattern="[0-9]{12}"
+          inputMode="numeric"
           required
           onChange={handleChange}
         />
 
         <label>जन्म तिथि (DOB)</label>
-        <input type="date" name="dob" required onChange={handleChange} />
+        <input
+          type="date"
+          name="dob"
+          required
+          onChange={handleChange}
+        />
 
         <label>आयु</label>
-        <input value={formData.age} readOnly />
+        <input
+          value={formData.age}
+          readOnly
+        />
 
         <label>आयु समूह</label>
-        <input value={formData.ageGroup} readOnly />
+        <input
+          value={formData.ageGroup}
+          readOnly
+        />
 
         {ageError && (
-          <p style={{ color: "red", fontWeight: "bold" }}>{ageError}</p>
+          <p style={{ color: "red", fontWeight: "bold" }}>
+            {ageError}
+          </p>
         )}
 
         <label>मोबाइल नंबर</label>
-        <input name="phone" required onChange={handleChange} />
+        <input
+          name="phone"
+          required
+          onChange={handleChange}
+        />
 
         <label>पता</label>
-        <textarea name="address" rows="3" required onChange={handleChange} />
+        <textarea
+          name="address"
+          rows="3"
+          required
+          onChange={handleChange}
+        />
 
         <label>प्रतियोगिता</label>
-        <select name="competition" required onChange={handleChange}>
+        <select
+          name="competition"
+          required
+          onChange={handleChange}
+        >
           <option value="">चुनें</option>
-          <option>कुरान, हदीस व दीनी मालुमात प्रश्नोत्तरी</option>
+          <option>
+            कुरान, हदीस व दीनी मालुमात प्रश्नोत्तरी
+          </option>
         </select>
 
         <label>पंजीकरण शुल्क</label>
-        <input value={formData.fees} readOnly />
+        <input
+          value={formData.fees}
+          readOnly
+        />
 
         <button
           type="submit"
           className="register-btn"
           disabled={loading || isRegistrationClosed}
           style={{
-            opacity: loading || isRegistrationClosed ? 0.6 : 1,
+            opacity:
+              loading || isRegistrationClosed ? 0.6 : 1,
             cursor:
-              loading || isRegistrationClosed ? "not-allowed" : "pointer"
+              loading || isRegistrationClosed
+                ? "not-allowed"
+                : "pointer"
           }}
         >
           {isRegistrationClosed

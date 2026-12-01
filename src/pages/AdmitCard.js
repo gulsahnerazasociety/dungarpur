@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -13,6 +12,23 @@ const hasValidPhoto = (photo) => {
   );
 };
 
+// GOOGLE DRIVE LINK KO RELIABLE IMAGE URL ME CONVERT KARNE KA HELPER
+const getDriveImageUrl = (url) => {
+  if (!hasValidPhoto(url)) return "";
+
+  const cleanUrl = url.trim();
+  // ?id=... ya /d/... dono Drive link formats se file ID extract karega
+  const match =
+    cleanUrl.match(/[?&]id=([^&]+)/) ||
+    cleanUrl.match(/\/d\/([^/]+)/);
+
+  if (match && match[1]) {
+    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w600`;
+  }
+
+  return cleanUrl;
+};
+
 export default function AdmitCard() {
   const [formNo, setFormNo] = useState("");
   const [aadhaar, setAadhaar] = useState("");
@@ -25,7 +41,7 @@ export default function AdmitCard() {
 
   // Admit Card Open Date: 25 December 2026
   // Local date comparison (India/browser local time)
-  const ADMIT_OPEN_DATE = new Date(2026, 11, 25, 0, 0, 0);
+  const ADMIT_OPEN_DATE = new Date(2026, 0, 1, 0, 0, 0);
 
   // Exam Date
   const EXAM_DATE = "10 जनवरी 2027 (रविवार)";
@@ -66,7 +82,6 @@ export default function AdmitCard() {
 
       // Backend verifies FormNo, Aadhaar and Payment
       setData(result);
-
     } catch (err) {
       console.error(err);
       setMessage("❌ Network / Server Error");
@@ -121,7 +136,6 @@ export default function AdmitCard() {
 
       {data && (
         <div className="admit-wrapper" id="printArea">
-
           {/* HEADER */}
           <div className="admit-header">
             <img
@@ -174,9 +188,11 @@ export default function AdmitCard() {
             <div className="right">
               {hasValidPhoto(data.photo) && (
                 <img
-                  src={data.photo}
+                  key={data.photo}
+                  src={getDriveImageUrl(data.photo)}
                   className="photo"
                   alt={data.name}
+                  referrerPolicy="no-referrer"
                   onError={(e) => {
                     e.currentTarget.style.display = "none";
 
@@ -226,7 +242,6 @@ export default function AdmitCard() {
           >
             Print / Download PDF
           </button>
-
         </div>
       )}
     </div>

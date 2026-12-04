@@ -19,6 +19,37 @@ const normalizeGroup = (value) =>
     .replace(/[\u2010-\u2015\u2212-]/g, "-")
     .replace(/\s+/g, " ");
 
+// Gender normalize helper
+const normalizeGender = (value) => {
+  const g = String(value || "").trim().toLowerCase();
+  if (g === "male" || g === "m") return "Male";
+  if (g === "female" || g === "f") return "Female";
+  return "";
+};
+
+// Status normalize helper
+const normalizeStatus = (value) => {
+  const s = String(value || "").trim().toLowerCase();
+  if (s === "paid") return "Paid";
+  if (s === "pending") return "Pending";
+  return "";
+};
+
+// Registration Date format helper (dd/mm/yyyy safe)
+const formatRegDate = (val) => {
+  if (!val) return "-";
+  const str = String(val).trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) return str;
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    const dd = String(parsed.getDate()).padStart(2, "0");
+    const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+    const yyyy = parsed.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  return str;
+};
+
 // Photo uploaded check helper (all possible field names & values covered)
 const isPhotoUploaded = (row) => {
   const rawPhoto = String(
@@ -61,7 +92,7 @@ export default function Participants() {
   const cacheKey = useMemo(() => {
     const idMatch = sheetURL.match(/\/s\/([^/]+)/);
     const deployId = idMatch ? idMatch[1].slice(-12) : "default";
-    return `participantsData_v4_${deployId}`;
+    return `participantsData_v5_${deployId}`;
   }, [sheetURL]);
 
   // ================= FETCH DATA WITH SAFE CACHE =================
@@ -132,17 +163,18 @@ export default function Participants() {
         String(item.name || "").toLowerCase().includes(q) ||
         String(item.formNo || "").toLowerCase().includes(q) ||
         String(item.phone || "").includes(q) ||
-        String(item.aadhaar || "").toLowerCase().includes(q);
+        String(item.aadhaar || "").toLowerCase().includes(q) ||
+        formatRegDate(item.regDate).includes(q);
 
       const groupMatch =
         filterGroup === "" ||
         normalizeGroup(item.ageGroup) === normalizeGroup(filterGroup);
 
       const statusMatch =
-        filterStatus === "" || item.status === filterStatus;
+        filterStatus === "" || normalizeStatus(item.status) === filterStatus;
 
       const genderMatch =
-        filterGender === "" || item.gender === filterGender;
+        filterGender === "" || normalizeGender(item.gender) === filterGender;
 
       return textMatch && groupMatch && statusMatch && genderMatch;
     });
@@ -164,14 +196,16 @@ export default function Participants() {
         String(item.name || "").toLowerCase().includes(q) ||
         String(item.formNo || "").toLowerCase().includes(q) ||
         String(item.phone || "").includes(q) ||
-        String(item.aadhaar || "").toLowerCase().includes(q);
+        String(item.aadhaar || "").toLowerCase().includes(q) ||
+        formatRegDate(item.regDate).includes(q);
 
       if (!textMatch) return;
 
       counts.total += 1;
 
-      if (item.gender) {
-        counts.gender[item.gender] = (counts.gender[item.gender] || 0) + 1;
+      const gKey = normalizeGender(item.gender);
+      if (gKey) {
+        counts.gender[gKey] = (counts.gender[gKey] || 0) + 1;
       }
 
       const groupKey = normalizeGroup(item.ageGroup);
@@ -179,8 +213,9 @@ export default function Participants() {
         counts.group[groupKey] = (counts.group[groupKey] || 0) + 1;
       }
 
-      if (item.status) {
-        counts.status[item.status] = (counts.status[item.status] || 0) + 1;
+      const sKey = normalizeStatus(item.status);
+      if (sKey) {
+        counts.status[sKey] = (counts.status[sKey] || 0) + 1;
       }
     });
 
@@ -204,15 +239,16 @@ export default function Participants() {
     URL.revokeObjectURL(url);
   };
 
-  // ================= EXPORT PDF (HINDI FONT SAFE) =================
+  // ================= EXPORT PDF (HINDI + ENGLISH MIX SAFE) =================
   const exportPDF = () => {
     const pdf = new jsPDF("l", "mm", "a4");
-    pdf.setFont("NotoSansDevanagari-Regular", "normal");
-    pdf.setFontSize(16);
-    pdf.text("Registered Participants", 14, 15);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(14);
+    pdf.text("Registered Participants - Gulshan-e-Raza Society", 14, 12);
 
     const tableColumn = [
       "Form No",
+      "Reg. Date",
       "Name",
       "Father",
       "Gender",
@@ -224,27 +260,54 @@ export default function Participants() {
     ];
 
     const tableRows = filtered.map((row) => [
-      row.formNo,
-      row.name,
-      row.father,
-      row.gender,
-      row.age,
-      row.address,
-      maskPhone(row.phone),
-      row.ageGroup,
-      row.status
+      String(row.formNo || "-"),
+      formatRegDate(row.regDate),
+      String(row.name || "-"),
+      String(row.father || "-"),
+      String(normalizeGender(row.gender) || row.gender || "-"),
+      String(row.age || "-"),
+      String(row.address || "-"),
+      maskPhone(row.phone) || "-",
+      String(row.ageGroup || "-").replace(/\u2013|\u2014/g, "-"),
+      String(normalizeStatus(row.status) || row.status || "-")
     ]);
 
     autoTable(pdf, {
       head: [tableColumn],
       body: tableRows,
-      startY: 25,
+      startY: 18,
+      margin: { left: 8, right: 8 },
       styles: {
-        font: "NotoSansDevanagari-Regular",
-        fontSize: 8
+        font: "helvetica",
+        fontSize: 7.5,
+        cellPadding: 2,
+        overflow: "linebreak"
       },
       headStyles: {
-        fillColor: [33, 150, 243]
+        font: "helvetica",
+        fontStyle: "bold",
+        fillColor: [33, 150, 243],
+        fontSize: 8
+      },
+      didParseCell: function (hookData) {
+        const text = String(hookData.cell.raw || "");
+        // यदि सेल में देवनागरी (हिंदी) अक्षर हैं तो ही हिंदी फ़ॉन्ट लगाएं
+        if (/[\u0900-\u097F]/.test(text)) {
+          hookData.cell.styles.font = "NotoSansDevanagari-Regular";
+          hookData.cell.styles.fontStyle = "normal";
+        }
+      },
+      columnStyles: {
+        0: { cellWidth: 20 }, // Form No
+        1: { cellWidth: 22 }, // Reg. Date
+        2: { cellWidth: 32 }, // Name
+        3: { cellWidth: 32 }, // Father
+        4: { cellWidth: 16 }, // Gender
+        5: { cellWidth: 30 }, // Age
+        6: { cellWidth: 42 }, // Address
+        7: { cellWidth: 24 }, // Phone
+        8: { cellWidth: 35 }, // Group
+        9: { cellWidth: 18 }  // Status
       }
     });
 
@@ -300,7 +363,7 @@ export default function Participants() {
           <input
             className="search"
             value={search}
-            placeholder="Search by Name / Form No / Phone / Aadhaar"
+            placeholder="Search by Name / Form No / Date / Phone / Aadhaar"
             onChange={(e) => setSearch(e.target.value)}
           />
 
@@ -373,6 +436,7 @@ export default function Participants() {
               <thead>
                 <tr>
                   <th>Form No</th>
+                  <th>Reg. Date</th>
                   <th>Name</th>
                   <th>Father</th>
                   <th>Gender</th>
@@ -391,13 +455,17 @@ export default function Participants() {
               <tbody>
                 {filtered.map((row, i) => {
                   const photoUploaded = isPhotoUploaded(row);
+                  const cleanStatus = normalizeStatus(row.status) || row.status;
 
                   return (
                     <tr key={row.formNo || i}>
                       <td>{row.formNo}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {formatRegDate(row.regDate)}
+                      </td>
                       <td>{row.name}</td>
                       <td>{row.father}</td>
-                      <td>{row.gender}</td>
+                      <td>{normalizeGender(row.gender) || row.gender}</td>
                       <td>{row.age}</td>
                       <td>{row.address}</td>
                       <td style={{ width: "150px" }}>{row.aadhaar}</td>
@@ -410,12 +478,12 @@ export default function Participants() {
                         style={{
                           color: "white",
                           fontWeight: "bold",
-                          background: row.status === "Paid" ? "green" : "red",
+                          background: cleanStatus === "Paid" ? "green" : "red",
                           borderRadius: 5,
                           textAlign: "center"
                         }}
                       >
-                        {row.status}
+                        {cleanStatus}
                       </td>
 
                       <td style={{ fontWeight: "bold", textAlign: "center" }}>

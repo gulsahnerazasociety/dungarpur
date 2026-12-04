@@ -39,9 +39,9 @@ export default function AdmitCard() {
   const scriptURL =
     "https://script.google.com/macros/s/AKfycbwOsXsAveNj588Mh9poVZJNwAYAIehvkeyt0WEo_Kx3CuiL8YhzKaJJOO8xs0Lb2fo/exec";
 
-  // Admit Card Open Date: 25 December 2026
+  // Admit Card Open Date: 01 January 2027 (India Time)
   // Local date comparison (India/browser local time)
-  const ADMIT_OPEN_DATE = new Date(2026, 0, 1, 0, 0, 0);
+  const ADMIT_OPEN_DATE = new Date(2027, 0, 1, 0, 0, 0);
 
   // Exam Date
   const EXAM_DATE = "10 जनवरी 2027 (रविवार)";
@@ -60,7 +60,7 @@ export default function AdmitCard() {
     const today = new Date();
 
     if (today < ADMIT_OPEN_DATE) {
-      setMessage("⏳ Admit Card 25 दिसंबर 2026 को जारी होगा");
+      setMessage("⏳ Admit Card 01 जनवरी 2027 को जारी होगा");
       return;
     }
 
@@ -99,7 +99,7 @@ export default function AdmitCard() {
       </p>
 
       <p>
-        🎫 Admit Card जारी होने की तिथि: <b>25 दिसंबर 2026</b>
+        🎫 Admit Card जारी होने की तिथि: <b>01 जनवरी 2027</b>
       </p>
 
       <p>
